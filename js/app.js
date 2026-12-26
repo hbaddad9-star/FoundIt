@@ -3,8 +3,14 @@ const view = document.getElementById('view');
 const nav = document.getElementById('nav');
 const message = document.getElementById('message');
 const top_ = document.getElementById('top');
-const STATUS = { Reported: 'تم التبليغ', InCustody: 'بعهدة الأمن', Returned: 'تم التسليم',
-  Pending: 'قيد المراجعة', Approved: 'مقبول', Rejected: 'مرفوض' };
+const STATUS = { Reported: 'بانتظار التسليم للأمن', InCustody: 'محفوظ لدى الأمن', Returned: 'أُعيد لصاحبه',
+  Closed: 'مغلق', Pending: 'قيد المراجعة', Approved: 'مقبول', Rejected: 'مرفوض', Cancelled: 'ملغى' };
+const CATEGORY_ICONS = {
+  1: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+  2: 'M3 6h18v12H3zM7 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 15h6M14 10h4M14 13h3',
+  3: 'M8 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 12l8 8M17 17l2-2',
+  4: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11'
+};
 let page = 'search';
 let filters = {};
 let authMode = 'login';
@@ -18,9 +24,9 @@ const ICONS = {
   claims: 'M9 4h6v3H9zM7 6H5v15h14V6h-2M8.5 14l2.5 2.5 4.5-5',
   box: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9'
 };
-const tone = status => (status === 'Returned' || status === 'Approved' ? 'ok'
+const tone = status => (status === 'Returned' || status === 'Approved' || status === 'Closed' ? 'ok'
   : status === 'Reported' || status === 'Pending' ? 'wait' : '');
-const tag = status => `<span class="tag ${tone(status)}">${STATUS[status]}</span>`;
+const tag = (status, label = STATUS[status]) => `<span class="tag ${tone(status)}">${label}</span>`;
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +55,7 @@ function render() {
   const unread = NotificationService.forUser(user.id).filter(n => !n.isRead).length;
   const pending = ClaimService.all().filter(c => c.status === 'Pending').length;
   const links = user.role === 'student'
-    ? [['search', 'الرئيسية'], ['lost', 'أضعت غرضاً'], ['found', 'وجدت غرضاً'], ['notes', 'الإشعارات', unread]]
+    ? [['search', 'الرئيسية'], ['lost', 'بلاغ فقدان'], ['found', 'إعلان عثور'], ['notes', 'الإشعارات', unread]]
     : [['search', 'البلاغات'], ['found', 'إضافة غرض'], ['claims', 'الطلبات', pending]];
   nav.hidden = false;
   nav.innerHTML = links.map(([id, label, count]) =>
@@ -81,7 +87,7 @@ function renderLogin() {
 }
 
 function renderReport(user, type) {
-  const title = user.role === 'security' ? 'إضافة غرض بعهدة الأمن' : type === 'lost' ? 'بلاغ عن غرض مفقود' : 'بلاغ عن غرض ملقى';
+  const title = user.role === 'security' ? 'تسجيل غرض محفوظ لدى الأمن' : type === 'lost' ? 'بلاغ عن فقدان غرض' : 'إعلان عن العثور على مفقود';
   view.innerHTML = `
     <form class="card" data-form="report" data-type="${type}"><h2>${title}</h2>
       <label>اسم الغرض<input name="title" required></label>
@@ -90,50 +96,61 @@ function renderReport(user, type) {
       <label>المكان<input name="location" required></label>
       <label>التاريخ<input name="date" type="date" required></label>
       <label>صورة (اختياري)<input name="photo" type="file" accept="image/*"></label>
-      <button class="btn">حفظ البلاغ</button></form>`;
+      <button class="btn">${type === 'lost' ? 'إرسال البلاغ' : 'نشر الإعلان'}</button></form>`;
 }
 
 function itemCard(item, user, claims) {
   const category = categories().find(c => c.id === item.categoryId);
-  const mine = claims.find(c => c.itemId === item.id && c.studentId === user.id);
+  const own = claims.filter(c => c.itemId === item.id && c.studentId === user.id).pop();
+  const approved = claims.find(c => c.itemId === item.id && c.status === 'Approved');
+  const reserved = approved && item.status === 'InCustody';
   let actions = '';
-  if (user.role === 'student' && item.type === 'found' && item.status === 'InCustody') {
-    actions = mine && mine.status !== 'Rejected'
-      ? `<p>طلبك: ${tag(mine.status)}</p>`
-      : `<form data-form="claim" data-id="${item.id}"><label>تفاصيل تثبت ملكيتك (يراها الأمن فقط)
-           <textarea name="details" required></textarea></label><button class="btn">هذا غرضي، طلب استلام</button></form>`;
+  if (user.role === 'student') {
+    if (item.type === 'found' && item.status === 'InCustody') {
+      if (own && (own.status === 'Pending' || own.status === 'Approved')) actions = `<p>طلبك: ${tag(own.status)}</p>`;
+      else if (reserved) actions = '<p class="muted">محجوز: يوجد طلب مقبول بانتظار الاستلام</p>';
+      else actions = `<details><summary class="btn">هذا الغرض لي</summary>
+        <form data-form="claim" data-id="${item.id}"><label>تفاصيل تثبت ملكيتك (يراها الأمن فقط)
+        <textarea name="details" required></textarea></label><button class="btn">إرسال طلب الاستلام</button></form></details>`;
+    }
+    if (item.type === 'lost' && item.status === 'Reported' && item.reporterId === user.id) {
+      actions = `<button class="btn light" data-action="close" data-id="${item.id}">وجدتُه، إغلاق البلاغ</button>`;
+    }
   }
   if (user.role === 'security') {
     const main = [];
     if (item.type === 'found' && item.status === 'Reported') main.push(`<button class="btn" data-action="receive" data-id="${item.id}">تأكيد الاستلام</button>`);
-    if (claims.some(c => c.itemId === item.id && c.status === 'Approved') && item.status === 'InCustody') {
-      main.push(`<button class="btn" data-action="handover" data-id="${item.id}">تسجيل التسليم</button>`);
+    if (reserved) {
+      main.push(`<button class="btn" data-action="handover" data-id="${item.id}">تسجيل التسليم</button>`,
+        `<button class="btn light" data-action="cancel" data-id="${approved.id}">إلغاء القبول</button>`);
     }
     actions = `${main.length ? `<div class="row">${main.join('')}</div>` : ''}
-      <div class="row"><button class="btn light" data-action="edit" data-id="${item.id}">تعديل</button>
-      <button class="btn light" data-action="remove" data-id="${item.id}">حذف</button></div>`;
+      <div class="row small"><button class="link" data-action="edit" data-id="${item.id}">تعديل</button>
+      <button class="link" data-action="remove" data-id="${item.id}">حذف</button></div>`;
   }
   const picture = item.photo.startsWith('data:image/')
-    ? `<img class="thumb" src="${esc(item.photo)}" alt="صورة الغرض">` : `<span class="thumb">${icon(ICONS.box)}</span>`;
-  return `<article class="card">
-    <div class="item-head">${picture}<div><h2>${esc(item.title)}</h2>
-      <span class="tag">${item.type === 'lost' ? 'مفقود' : 'ملقى'}</span> ${tag(item.status)}</div></div>
+    ? `<img class="thumb" src="${esc(item.photo)}" alt="صورة الغرض">`
+    : `<span class="thumb">${icon(CATEGORY_ICONS[item.categoryId] || ICONS.box)}</span>`;
+  const state = item.type === 'lost' && item.status === 'Reported' ? tag('Reported', 'قيد البحث') : tag(item.status);
+  return `<article class="card item ${item.type}">
+    <div class="item-head">${picture}<div class="grow"><span class="kind">${item.type === 'lost' ? 'مفقود' : 'تم العثور عليه'}</span>
+      <h2>${esc(item.title)}</h2><p class="muted">${esc(category?.name)}</p></div></div>
     <p>${esc(item.description)}</p>
-    <p class="muted">${esc(category?.name)} · ${esc(item.location)} · ${esc(item.date)}</p>
+    <p class="muted meta"><span>${icon('M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4')}${esc(item.location)}</span><span>${esc(item.date)}</span></p>
+    ${state}
     ${actions}</article>`;
 }
 
 function renderSearch(user) {
   const claims = ClaimService.all();
   const items = ItemService.search(filters);
+  const chips = [{ id: '', name: 'الكل' }, ...categories()].map(c =>
+    `<button type="button" class="chip ${String(filters.categoryId || '') === String(c.id) ? 'active' : ''}" data-category="${c.id}">${esc(c.name)}</button>`).join('');
   view.innerHTML = `
-    <form data-form="search">
-      <div class="search"><input name="keyword" value="${esc(filters.keyword)}" placeholder="ابحث عن غرض..." aria-label="كلمة البحث"><button class="btn">بحث</button></div>
-      <div class="filters">
-        <label><select name="categoryId" aria-label="الفئة"><option value="">كل الفئات</option>${options(filters.categoryId)}</select></label>
-        <label><input name="date" type="date" value="${esc(filters.date)}" aria-label="التاريخ"></label>
-      </div>
-    </form>
+    <form class="search" data-form="search">${icon(ICONS.search)}
+      <input name="keyword" value="${esc(filters.keyword)}" placeholder="ابحث بالاسم أو المكان" aria-label="كلمة البحث"></form>
+    <div class="chips">${chips}</div>
+    <p class="muted count">عدد النتائج: ${items.length}</p>
     ${items.map(item => itemCard(item, user, claims)).join('') || '<p class="card muted">لا توجد نتائج</p>'}`;
 }
 
@@ -174,7 +191,7 @@ document.addEventListener('submit', async event => {
   try {
     if (form.dataset.form === 'login') { await AuthService.login(values.email, values.password); return go('search'); }
     if (form.dataset.form === 'register') { await AuthService.register(values); return go('search'); }
-    if (form.dataset.form === 'search') { filters = values; return render(); }
+    if (form.dataset.form === 'search') { filters = { ...filters, ...values }; return render(); }
     if (form.dataset.form === 'claim') {
       user.submitClaim(ClaimService, Number(form.dataset.id), values.details);
       render();
@@ -186,17 +203,18 @@ document.addEventListener('submit', async event => {
     else user.reportFound(ItemService, values);
     filters = {};
     go('search');
-    show(user.role === 'student' && form.dataset.type === 'found' ? 'تم الحفظ. سلّم الغرض إلى مكتب أمن الجامعة' : 'تم حفظ البلاغ');
+    show(user.role === 'student' && form.dataset.type === 'found' ? 'تم نشر الإعلان. يرجى تسليم الغرض إلى مكتب أمن الجامعة' : 'تم الحفظ');
   } catch (error) {
     show(error.message, true);
   }
 });
 
 document.addEventListener('click', event => {
-  const button = event.target.closest('button[data-page], button[data-action], button[data-auth]');
+  const button = event.target.closest('button[data-page], button[data-action], button[data-auth], button[data-category]');
   if (!button) return;
   if (button.dataset.page) return go(button.dataset.page);
   if (button.dataset.auth) { authMode = button.dataset.auth; return render(); }
+  if ('category' in button.dataset) { filters.categoryId = button.dataset.category; return render(); }
   const user = AuthService.current();
   const id = Number(button.dataset.id);
   try {
@@ -206,6 +224,8 @@ document.addEventListener('click', event => {
       case 'approve': user.reviewClaim(ClaimService, id, true); break;
       case 'reject': user.reviewClaim(ClaimService, id, false); break;
       case 'handover': user.recordHandover(ClaimService, id); break;
+      case 'close': user.closeReport(ItemService, id); break;
+      case 'cancel': user.cancelApproval(ClaimService, id); break;
       case 'remove':
         if (!confirm('حذف البلاغ نهائياً؟')) return;
         user.removeReport(ItemService, id); break;

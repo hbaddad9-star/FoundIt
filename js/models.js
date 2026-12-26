@@ -9,6 +9,7 @@ class Student extends User {
   reportLost(items, details) { return items.create(this, 'lost', details); }
   reportFound(items, details) { return items.create(this, 'found', details); }
   submitClaim(claims, itemId, details) { return claims.create(this, itemId, details); }
+  closeReport(items, itemId) { return items.close(this, itemId); }
 }
 
 class SecurityStaff extends User {
@@ -16,6 +17,7 @@ class SecurityStaff extends User {
   reviewClaim(claims, claimId, approved) { return claims.review(this, claimId, approved); }
   recordHandover(claims, itemId) { return claims.handover(itemId); }
   removeReport(items, itemId) { return items.remove(itemId); }
+  cancelApproval(claims, claimId) { return claims.cancel(claimId); }
 }
 
 class Item {
@@ -27,6 +29,10 @@ class Item {
     if (this.type !== 'found' || this.status !== 'Reported') throw new Error('لا يمكن استلام هذا الغرض');
     this.status = 'InCustody';
   }
+  close() {
+    if (this.type !== 'lost' || this.status !== 'Reported') throw new Error('لا يمكن إغلاق هذا البلاغ');
+    this.status = 'Closed';
+  }
   markReturned() {
     if (this.status !== 'InCustody') throw new Error('الغرض ليس بعهدة الأمن');
     this.status = 'Returned';
@@ -37,6 +43,10 @@ class Claim {
   constructor(row) { Object.assign(this, row); }
   approve(staffId) { this.decide('Approved', staffId); }
   reject(staffId) { this.decide('Rejected', staffId); }
+  cancel() {
+    if (this.status !== 'Approved') throw new Error('لا يوجد قبول لإلغائه');
+    this.status = 'Cancelled';
+  }
   decide(status, staffId) {
     if (this.status !== 'Pending') throw new Error('تمت مراجعة هذا الطلب');
     this.status = status;

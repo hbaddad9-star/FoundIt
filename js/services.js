@@ -75,9 +75,9 @@ const ItemService = {
     DataStore.save(data);
     return new Item(row);
   },
-  search({ keyword = '', categoryId = '', date = '' } = {}) {
+  search({ keyword = '', categoryId = '' } = {}) {
     return DataStore.load().items.map(row => new Item(row)).filter(item =>
-      item.matches(keyword) && (!categoryId || item.categoryId === Number(categoryId)) && (!date || item.date === date)
+      item.matches(keyword) && (!categoryId || item.categoryId === Number(categoryId))
     ).reverse();
   },
   change(itemId, action) {
@@ -93,6 +93,13 @@ const ItemService = {
     this.change(itemId, (item, data) => {
       item.receive();
       NotificationService.add(data, item.reporterId, `استلم الأمن الغرض: ${item.title}`);
+    });
+  },
+  // Only the student who reported a lost item can close it.
+  close(user, itemId) {
+    this.change(itemId, item => {
+      if (item.reporterId !== user.id) throw new Error('هذا البلاغ ليس لك');
+      item.close();
     });
   },
   edit(itemId, details) {
@@ -119,6 +126,7 @@ const ClaimService = {
     const data = DataStore.load();
     const item = data.items.find(i => i.id === itemId);
     if (!item || item.type !== 'found' || item.status !== 'InCustody') throw new Error('لا يمكن طلب هذا الغرض حالياً');
+    if (data.claims.some(c => c.itemId === itemId && c.status === 'Approved')) throw new Error('الغرض محجوز لطلب مقبول');
     if (!details.trim()) throw new Error('اكتب تفاصيل تثبت ملكيتك');
     if (data.claims.some(c => c.itemId === itemId && c.studentId === student.id && c.status === 'Pending')) {
       throw new Error('عندك طلب قيد المراجعة على هذا الغرض');
@@ -140,6 +148,19 @@ const ClaimService = {
     data.claims[index] = claim;
     NotificationService.add(data, claim.studentId,
       approved ? `تم قبول طلبك: ${item.title}. راجع مكتب الأمن` : `تم رفض طلبك: ${item.title}`);
+    DataStore.save(data);
+  },
+  // Frees an item whose approved claimant never collected it.
+  cancel(claimId) {
+    const data = DataStore.load();
+    const index = data.claims.findIndex(c => c.id === claimId);
+    if (index < 0) throw new Error('الطلب غير موجود');
+    const claim = new Claim(data.claims[index]);
+    const item = data.items.find(i => i.id === claim.itemId);
+    if (item.status !== 'InCustody') throw new Error('الغرض ليس بعهدة الأمن');
+    claim.cancel();
+    data.claims[index] = claim;
+    NotificationService.add(data, claim.studentId, `تم إلغاء قبول طلبك لعدم الاستلام: ${item.title}`);
     DataStore.save(data);
   },
   handover(itemId) {

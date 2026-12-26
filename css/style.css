@@ -23,11 +23,29 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--main); bord
 .tag.ok { background: #e5f3e8; color: #1f6b35; }
 .tag.wait { background: #fdf1dc; color: #8a5a06; }
 .item-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
-.thumb { width: 56px; height: 56px; border-radius: 14px; background: var(--soft); color: var(--main); display: grid; place-items: center; flex: none; object-fit: cover; }
-.search { display: flex; gap: 8px; margin-bottom: 10px; }
-.search input { margin: 0; }
-.search button { width: auto; padding: 0 18px; }
-.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.item-head h2 { margin: 2px 0 0; }
+.item-head p { margin: 0; }
+.grow { flex: 1; min-width: 0; }
+.kind { font-size: .75rem; font-weight: 700; color: var(--main); }
+.item.found .kind { color: #1f6b35; }
+.thumb { width: 60px; height: 60px; border-radius: 16px; background: var(--soft); color: var(--main); display: grid; place-items: center; flex: none; object-fit: cover; }
+.item.found .thumb { background: var(--main); color: #fff; }
+.meta { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 10px; margin: 10px 0; }
+.meta span { display: flex; gap: 4px; align-items: center; }
+.meta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.item > .btn, .item details, .item > p:last-child { margin-top: 12px; }
+summary.btn { list-style: none; text-align: center; }
+summary.btn::-webkit-details-marker { display: none; }
+details[open] summary { margin-bottom: 12px; }
+.row.small { margin-top: 4px; }
+.row.small .link { padding: 8px; font-weight: 600; font-size: .85rem; }
+.search { position: relative; margin-bottom: 10px; }
+.search input { margin: 0; border-radius: 16px; padding-inline-start: 44px; }
+.search svg { position: absolute; inset-inline-start: 14px; top: 13px; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { flex: none; border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 20px; padding: 7px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
+.chip.active { background: var(--main); border-color: var(--main); color: #fff; }
+.count { margin: 6px 2px 10px; }
 .tabs { display: flex; background: #fff; border-top: 1px solid var(--line); padding: 8px 6px 12px; }
 .tabs button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-size: .72rem; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; position: relative; }
 .tabs button.active { color: var(--main); font-weight: 700; }
