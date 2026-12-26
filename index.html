@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7a1f34">
   <title>FoundIt - مفقودات الجامعة</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <h1>FoundIt</h1>
-    <nav id="nav"></nav>
-  </header>
-  <p id="message" role="status"></p>
-  <main id="view"></main>
+  <div class="app">
+    <header id="top"></header>
+    <main id="view"></main>
+    <p id="message" role="status"></p>
+    <nav id="nav" class="tabs"></nav>
+  </div>
   <script src="js/dataStore.js"></script>
   <script src="js/models.js"></script>
   <script src="js/services.js"></script>
