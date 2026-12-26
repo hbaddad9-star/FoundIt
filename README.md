@@ -1,24 +1,49 @@
-# FoundIt - Campus Lost & Found (course prototype)
+# FoundIt – Campus Lost & Found System
 
-Software Development and Documentation project. Frontend only: HTML, CSS and JavaScript.
-The interface is in Arabic (right-to-left).
+Course project for **Software Development and Documentation (A0423502)**, Middle East University.
+
+Team: Hamza Baddad (leader), Shathe Almarwani.
+
+FoundIt is a mobile-style web prototype that gathers lost and found items on campus in one place.
+Campus Security keeps the items, checks ownership and records the handover. The interface is in Arabic.
+
+![User interface screens](docs/ui-screens.png)
+
+## Features
+
+| Student | Campus Security |
+| --- | --- |
+| Register and log in with a university email | Log in with a pre-created account |
+| Report a lost item and close the report when found | Add held items and confirm receipt |
+| Announce a found item | Approve or reject claims |
+| Search by name or place, filter by category | Cancel an approval if the item is not collected |
+| Claim an item and receive notifications | Record the handover, edit or delete reports |
 
 ## Run
 
-Open `index.html` in a modern browser. No installation is needed.
+Download the repository (**Code > Download ZIP**), extract it and open `index.html` in a modern browser.
+No installation is needed.
 
-## Demo accounts
+Demo accounts (for trying the prototype only):
 
 - Campus Security: `security@meu.edu.jo` / `Security123`
 - Student: register with any `@meu.edu.jo` email.
 
-## Structure (three layers)
+## Try the main flow
 
-| File | Layer |
+1. Register a student and announce a found item.
+2. Log in as Security and confirm receipt.
+3. Register a second student and claim the item.
+4. Log in as Security, approve the claim and record the handover.
+
+## Structure
+
+| Path | Layer |
 | --- | --- |
 | `index.html`, `css/style.css`, `js/app.js` | Presentation |
 | `js/models.js`, `js/services.js` | Business logic |
 | `js/dataStore.js` | Data (localStorage) |
+| `docs/` | Screenshots |
 
 ## Limitations
 
