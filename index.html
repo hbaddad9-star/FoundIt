@@ -2,21 +2,29 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#7a1f34">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6f1d32">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FoundIt">
+  <meta property="og:title" content="FoundIt - مفقودات الجامعة">
+  <meta property="og:description" content="نموذج أولي لنظام المفقودات في جامعة الشرق الأوسط">
   <title>FoundIt - مفقودات الجامعة</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <div class="app">
     <header id="top"></header>
     <main id="view"></main>
-    <p id="message" role="status"></p>
     <nav id="nav" class="tabs"></nav>
+    <div id="sheet"></div>
+    <p id="message" role="status"></p>
   </div>
-  <script src="js/dataStore.js"></script>
-  <script src="js/models.js"></script>
-  <script src="js/services.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/dataStore.js?v=3"></script>
+  <script src="js/models.js?v=3"></script>
+  <script src="js/services.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

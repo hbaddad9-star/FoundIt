@@ -6,6 +6,9 @@ async function hashPassword(text) {
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Public demo accounts of the prototype.
+const DEMO = { student: ['demo@meu.edu.jo', 'Student123'], security: ['security@meu.edu.jo', 'Security123'] };
+
 const toUser = row => (row.role === 'security' ? new SecurityStaff(row) : new Student(row));
 
 const AuthService = {
@@ -15,6 +18,30 @@ const AuthService = {
     if (data.users.some(u => u.role === 'security')) return;
     data.users.push({ id: DataStore.nextId(data.users), name: 'أمن الجامعة', email: 'security' + EMAIL_DOMAIN,
       passwordHash: await hashPassword('Security123'), role: 'security', staffNumber: 'S-001' });
+    DataStore.save(data);
+  },
+  // Sample accounts and items so a first visitor does not see an empty app.
+  async seedDemo() {
+    const data = DataStore.load();
+    if (data.demoSeeded) return;
+    let student = data.users.find(u => u.email === DEMO.student[0]);
+    if (!student) {
+      student = { id: DataStore.nextId(data.users), name: 'طالب تجريبي', universityId: '202600000', email: DEMO.student[0],
+        passwordHash: await hashPassword(DEMO.student[1]), role: 'student' };
+      data.users.push(student);
+    }
+    const staff = data.users.find(u => u.role === 'security');
+    const day = back => new Date(Date.now() - back * 864e5).toLocaleDateString('en-CA');
+    if (!data.items.length) {
+      [['found', 2, 'محفظة جلد سوداء', 'محفظة رجالية سوداء صغيرة', 'المكتبة', 3, staff, 'InCustody'],
+       ['found', 3, 'مفاتيح سيارة', 'مفتاحان مع ميدالية حمراء', 'موقف الطلاب', 2, staff, 'InCustody'],
+       ['lost', 4, 'دفتر محاضرات', 'دفتر أزرق لمادة قواعد البيانات', 'مبنى تكنولوجيا المعلومات', 1, student, 'Reported'],
+       ['found', 1, 'سماعة لاسلكية', 'سماعة بيضاء داخل علبتها', 'الكافتيريا', 0, staff, 'InCustody']
+      ].forEach(([type, categoryId, title, description, location, back, user, status]) =>
+        data.items.push({ id: DataStore.nextId(data.items), reporterId: user.id, type, categoryId, title, description,
+          location, date: day(back), photo: '', status }));
+    }
+    data.demoSeeded = true;
     DataStore.save(data);
   },
   async register({ name, universityId, email, password }) {
@@ -27,15 +54,15 @@ const AuthService = {
       passwordHash: await hashPassword(password), role: 'student' };
     data.users.push(row);
     DataStore.save(data);
-    sessionStorage.setItem('foundit-user', row.id);
+    localStorage.setItem('foundit-user', row.id);
   },
   async login(email, password) {
     const row = DataStore.load().users.find(u => u.email === email.trim().toLowerCase());
     if (!row || !toUser(row).login(await hashPassword(password))) throw new Error('البريد أو كلمة المرور غير صحيحة');
-    sessionStorage.setItem('foundit-user', row.id);
+    localStorage.setItem('foundit-user', row.id);
   },
   current() {
-    const id = Number(sessionStorage.getItem('foundit-user'));
+    const id = Number(localStorage.getItem('foundit-user'));
     const row = DataStore.load().users.find(u => u.id === id);
     return row ? toUser(row) : null;
   }

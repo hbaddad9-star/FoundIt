@@ -7,6 +7,8 @@ Team: Hamza Baddad (leader), Shathe Almarwani.
 FoundIt is a mobile-style web prototype that gathers lost and found items on campus in one place.
 Campus Security keeps the items, checks ownership and records the handover. The interface is in Arabic.
 
+**Live demo:** https://hbaddad9-star.github.io/FoundIt/
+
 ![User interface screens](docs/ui-screens.png)
 
 ## Features
@@ -44,6 +46,7 @@ Demo accounts (for trying the prototype only):
 | `js/models.js`, `js/services.js` | Business logic |
 | `js/dataStore.js` | Data (localStorage) |
 | `docs/` | Screenshots |
+| `fonts/`, `icons/`, `manifest.webmanifest` | IBM Plex Sans Arabic (OFL), app icons |
 
 ## Limitations
 
