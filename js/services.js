@@ -54,15 +54,15 @@ const AuthService = {
       passwordHash: await hashPassword(password), role: 'student' };
     data.users.push(row);
     DataStore.save(data);
-    localStorage.setItem('foundit-user', row.id);
+    storage.setItem('foundit-user', row.id);
   },
   async login(email, password) {
     const row = DataStore.load().users.find(u => u.email === email.trim().toLowerCase());
     if (!row || !toUser(row).login(await hashPassword(password))) throw new Error('البريد أو كلمة المرور غير صحيحة');
-    localStorage.setItem('foundit-user', row.id);
+    storage.setItem('foundit-user', row.id);
   },
   current() {
-    const id = Number(localStorage.getItem('foundit-user'));
+    const id = Number(storage.getItem('foundit-user'));
     const row = DataStore.load().users.find(u => u.id === id);
     return row ? toUser(row) : null;
   }

@@ -2,7 +2,7 @@
 class User {
   constructor(row) { Object.assign(this, row); }
   login(passwordHash) { return this.passwordHash === passwordHash; }
-  logout() { localStorage.removeItem('foundit-user'); }
+  logout() { storage.removeItem('foundit-user'); }
 }
 
 class Student extends User {

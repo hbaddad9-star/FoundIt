@@ -91,7 +91,8 @@ function renderLogin() {
   const field = (label, name, attrs = '') => `<label>${label}<input name="${name}" ${attrs} required></label>`;
   const email = field('البريد الجامعي', 'email', `type="email" dir="ltr" autocomplete="username" placeholder="id${EMAIL_DOMAIN}"`);
   const form = authMode === 'login'
-    ? `<form data-form="login">${email}${field('كلمة المرور', 'password', 'type="password" autocomplete="current-password"')}
+    ? `<form data-form="login" novalidate>${email.replace(' required', '')}
+        <label>كلمة المرور<input name="password" type="password" autocomplete="current-password"></label>
         <button class="btn">تسجيل الدخول</button></form>
        <button class="link" data-auth="register">طالب جديد؟ أنشئ حساباً</button>
        <div class="divider"><span>دخول تجريبي</span></div>
@@ -103,7 +104,7 @@ function renderLogin() {
        <button class="link" data-auth="login">عندك حساب؟ سجّل الدخول</button>`;
   view.innerHTML = `<div class="hero"><img src="icons/icon-192.png" alt=""><h1>FoundIt</h1>
       <p>مفقودات جامعة الشرق الأوسط في مكان واحد</p></div>
-    <div class="panel">${form}<p class="note">نموذج أولي: البيانات تُحفظ على هذا الجهاز فقط.</p></div>`;
+    <div class="panel">${form}<p class="note">مشروع طلابي (نموذج أولي) وليس موقعاً رسمياً. لا تُدخل كلمة مرورك الحقيقية؛ اضغط «تسجيل الدخول» بحقول فارغة للتجربة.</p></div>`;
 }
 
 function itemRow(item) {
@@ -257,7 +258,13 @@ document.addEventListener('submit', async event => {
   submit.disabled = true;
   try {
     const kind = form.dataset.form;
-    if (kind === 'login') { await AuthService.login(values.email, values.password); return go('search'); }
+    if (kind === 'login') {
+      // Prototype shortcut: an empty field signs in with a demo account.
+      const demo = values.email.trim().toLowerCase().startsWith('security') ? DEMO.security : DEMO.student;
+      const [email, password] = values.email.trim() && values.password ? [values.email, values.password] : demo;
+      await AuthService.login(email, password);
+      return go('search');
+    }
     if (kind === 'register') { await AuthService.register(values); return go('search'); }
     if (kind === 'claim') {
       user.submitClaim(ClaimService, Number(form.dataset.id), values.details);
